@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Coffee House | Premium Kiosk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{ --primary:#6f4e37; --secondary:#c49a6c; --dark:#1a100a; --accent:#2ecc71; }
+body{ margin:0; font-family: 'Segoe UI', sans-serif; background:var(--dark); color:#fff; overflow-x: hidden; }
+
+/* LANDING PAGE STYLE */
+#landing-page {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1000');
+    background-size: cover; background-position: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 1000; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: center;
+}
+#landing-page.hidden { transform: translateY(-100%); }
+.welcome-logo { font-size: 3rem; font-weight: bold; letter-spacing: 4px; margin-bottom: 10px; }
+.welcome-sub { font-size: 1.2rem; margin-bottom: 30px; opacity: 0.9; }
+.order-now-btn {
+    padding: 20px 50px; font-size: 1.5rem; font-weight: bold;
+    background: var(--secondary); color: #000; border: none; border-radius: 50px;
+    cursor: pointer; box-shadow: 0 10px 25px rgba(196,154,108,0.5);
+    transition: 0.3s; animation: pulse 2s infinite;
+}
+@keyframes pulse { 0% {transform: scale(1);} 50% {transform: scale(1.05);} 100% {transform: scale(1);} }
+
+/* KIOSK MAIN STYLE */
+header{ background:var(--primary); padding:20px; text-align:center; font-size:24px; font-weight:bold; letter-spacing:2px; }
+.tab-container{ display:flex; gap:8px; padding:12px; background:#2b1d14; position:sticky; top:0; z-index: 100; overflow-x: auto; }
+.tab-btn{ flex:1; min-width: 90px; padding:12px; border:none; border-radius:12px; background:rgba(255,255,255,0.05); color:#fff; font-weight:bold; cursor:pointer; }
+.tab-btn.active{ background:var(--secondary); color:#000; }
+
+.container{ max-width:500px; margin:auto; padding:15px; }
+.category-section{ display:none; animation: fadeIn 0.4s ease; }
+.category-section.active{ display:block; }
+@keyframes fadeIn { from{opacity:0; transform: translateY(10px);} to{opacity:1; transform: translateY(0);} }
+
+.menu-item{ background:#fff; color:#333; border-radius:20px; padding:15px; margin-bottom:18px; box-shadow:0 5px 15px rgba(0,0,0,0.3); }
+.img-box{ height:140px; border-radius:15px; overflow:hidden; margin-bottom:10px; }
+.img-box img{ width:100%; height:100%; object-fit:cover; }
+.item-header{ display:flex; justify-content:space-between; font-weight:800; font-size: 1.1em; }
+
+.selector-group{ display:flex; gap:5px; margin:10px 0; }
+.sel-btn{ flex:1; padding:8px; border-radius:8px; border:1px solid #ddd; cursor:pointer; font-weight:bold; background:#f8f9fa; }
+.sel-btn.active{ background:var(--primary); color:#fff; }
+
+.item-footer{ display:flex; justify-content:space-between; align-items:center; border-top:1px solid #eee; padding-top:10px; margin-top:10px; }
+.controls{ display:flex; align-items:center; background:#f1f1f1; border-radius:30px; padding:4px 10px; }
+.controls button{ background:var(--primary); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:18px; }
+.controls span{ margin:0 12px; font-weight:bold; }
+
+.payment-box{ background:rgba(255,255,255,0.05); padding:20px; border-radius:20px; margin-top:20px; border: 1px solid rgba(255,255,255,0.1); }
+.payment-methods{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin:15px 0; }
+.pay-card{ background:rgba(255,255,255,0.1); padding:12px; border-radius:12px; text-align:center; cursor:pointer; border:2px solid transparent; }
+.pay-card.active{ background:var(--secondary); color:#000; font-weight:bold; border-color:#fff; }
+
+#cashInput{ width:100%; padding:15px; border-radius:10px; border:none; margin-top:10px; font-size:18px; box-sizing:border-box; display:block; }
+
+.receipt-box { 
+    background:#fff; color:#000; padding:25px; margin-top:20px; border-radius:2px; 
+    font-family: 'Courier New', monospace; display:none; 
+}
+.main-btn{ width:100%; padding:20px; margin-top:10px; border:none; border-radius:15px; font-size:18px; font-weight:bold; cursor:pointer; background:var(--secondary); color:#000; }
+
+#toast { visibility: hidden; min-width: 150px; background-color: var(--accent); color:#fff; text-align:center; border-radius:50px; padding:12px; position:fixed; z-index:1100; bottom:30px; left:50%; transform:translateX(-50%); font-weight:bold; }
+#toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2s; }
+
+@media print { body * { visibility: hidden; } .receipt-box, .receipt-box * { visibility: visible; } .receipt-box { position: absolute; left: 0; top: 0; width: 100%; } }
+</style>
+</head>
+<body>
+
+<div id="landing-page">
+    <div class="welcome-logo">☕ COFFEE HOUSE</div>
+    <div class="welcome-sub">Freshly brewed moments, one cup at a time.</div>
+    <button class="order-now-btn" onclick="startOrder()">ORDER NOW</button>
+</div>
+
+<header>☕ COFFEE HOUSE</header>
+
+<div class="tab-container">
+  <button class="tab-btn active" onclick="showCat('coffee',this)">COFFEE</button>
+  <button class="tab-btn" onclick="showCat('meals',this)">MEALS</button>
+  <button class="tab-btn" onclick="showCat('pastries',this)">PASTRIES</button>
+  <button class="tab-btn" onclick="showCat('cakes',this)">CAKES</button>
+</div>
+
+<div id="toast">Added to Cart!</div>
+
+<div class="container">
+
+  <div id="coffee" class="category-section active">
+    <div class="menu-item" onclick="qty('spanish',1); showToast()">
+      <div class="img-box"><img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=400"></div>
+      <div class="item-header"><b>Spanish Latte</b><span>₱130</span></div>
+      <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('spanish',-1)">-</button><span id="q-spanish">0</span><button onclick="event.stopPropagation(); qty('spanish',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item" onclick="qty('capp',1); showToast()">
+        <div class="img-box"><img src="https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=400"></div>
+        <div class="item-header"><b>Cappuccino</b><span>₱120</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('capp',-1)">-</button><span id="q-capp">0</span><button onclick="event.stopPropagation(); qty('capp',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item" onclick="qty('macchiato',1); showToast()">
+        <div class="img-box"><img src="https://dinnerthendessert.com/wp-content/uploads/2023/10/Caramel-Macchiato-10.jpg?w=400"></div>
+        <div class="item-header"><b>Caramel Macchiato</b><span>₱140</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('macchiato',-1)">-</button><span id="q-macchiato">0</span><button onclick="event.stopPropagation(); qty('macchiato',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item" onclick="qty('americano',1); showToast()">
+        <div class="img-box"><img src="https://izzycooking.com/wp-content/uploads/2022/09/Americano-Coffee-thmbnail.jpg?w=400"></div>
+        <div class="item-header"><b>Americano</b><span>₱100</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('americano',-1)">-</button><span id="q-americano">0</span><button onclick="event.stopPropagation(); qty('americano',1); showToast()">+</button></div></div>
+    </div>
+  </div>
+
+  <div id="meals" class="category-section">
+    <div class="menu-item" onclick="qty('tapa',1); showToast()">
+        <div class="img-box"><img src="https://whatasiamakes.com/wp-content/uploads/2024/04/P1040101-800x530.jpg"></div>
+        <div class="item-header"><b>Beef Tapa</b><span>₱175</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('tapa',-1)">-</button><span id="q-tapa">0</span><button onclick="event.stopPropagation(); qty('tapa',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item" onclick="qty('adobo',1); showToast()">
+        <div class="img-box"><img src="https://cdn.tasteatlas.com/images/dishes/2ea9ccbfe43b4e399e54a77575c6a1c1.jpg?w=400"></div>
+        <div class="item-header"><b>Chicken Adobo</b><span>₱145</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('adobo',-1)">-</button><span id="q-adobo">0</span><button onclick="event.stopPropagation(); qty('adobo',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item" onclick="qty('tocilog',1); showToast()">
+        <div class="img-box"><img src="https://static01.nyt.com/images/2023/03/14/multimedia/RB-Pork-Tocino-czgq/RB-Pork-Tocino-czgq-threeByTwoMediumAt2X-v2.jpg?w=400"></div>
+        <div class="item-header"><b>Pork Tocilog</b><span>₱155</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('tocilog',-1)">-</button><span id="q-tocilog">0</span><button onclick="event.stopPropagation(); qty('tocilog',1); showToast()">+</button></div></div>
+    </div>
+  </div>
+
+  <div id="pastries" class="category-section">
+    <div class="menu-item" onclick="qty('croissant',1); showToast()">
+        <div class="img-box"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=400"></div>
+        <div class="item-header"><b>Croissant</b><span>₱95</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('croissant',-1)">-</button><span id="q-croissant">0</span><button onclick="event.stopPropagation(); qty('croissant',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item" onclick="qty('ensaymada',1); showToast()">
+        <div class="img-box"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400"></div>
+        <div class="item-header"><b>Ensaymada</b><span>₱65</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('ensaymada',-1)">-</button><span id="q-ensaymada">0</span><button onclick="event.stopPropagation(); qty('ensaymada',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item" onclick="qty('cinnamon',1); showToast()">
+        <div class="img-box"><img src="https://images.unsplash.com/photo-1509365465985-25d11c17e812?w=400"></div>
+        <div class="item-header"><b>Cinnamon Roll</b><span>₱85</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('cinnamon',-1)">-</button><span id="q-cinnamon">0</span><button onclick="event.stopPropagation(); qty('cinnamon',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item" onclick="qty('tart',1); showToast()">
+        <div class="img-box"><img src="https://www.tastingtable.com/img/gallery/what-makes-portugals-pastel-de-nata-egg-tarts-unique/l-intro-1679935113.jpg"></div>
+        <div class="item-header"><b>Egg Tart</b><span>₱60</span></div>
+        <div class="item-footer">Tap to Add<div class="controls"><button onclick="event.stopPropagation(); qty('tart',-1)">-</button><span id="q-tart">0</span><button onclick="event.stopPropagation(); qty('tart',1); showToast()">+</button></div></div>
+    </div>
+  </div>
+
+  <div id="cakes" class="category-section">
+    <div class="menu-item">
+      <div class="img-box"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400"></div>
+      <div class="item-header"><b>Choco Cake</b><span id="p-choco">₱120</span></div>
+      <div class="selector-group">
+        <button class="sel-btn active" onclick="setSize('choco',120,'Slice',event)">Slice</button>
+        <button class="sel-btn" onclick="setSize('choco',950,'Whole',event)">Whole</button>
+      </div>
+      <div class="item-footer"><button class="main-btn" style="width:100px; padding:10px; margin:0;" onclick="qty('choco',1); showToast()">ADD</button><div class="controls"><button onclick="qty('choco',-1)">-</button><span id="q-choco">0</span><button onclick="qty('choco',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item">
+        <div class="img-box"><img src="https://tse2.mm.bing.net/th/id/OIP.ZnJBP78Gf3jfSjRQ6JJfswHaHa?w=400"></div>
+        <div class="item-header"><b>Ube Cake</b><span id="p-ube">₱130</span></div>
+        <div class="selector-group"><button class="sel-btn active" onclick="setSize('ube',130,'Slice',event)">Slice</button><button class="sel-btn" onclick="setSize('ube',1100,'Whole',event)">Whole</button></div>
+        <div class="item-footer"><button class="main-btn" style="width:100px; padding:10px; margin:0;" onclick="qty('ube',1); showToast()">ADD</button><div class="controls"><button onclick="qty('ube',-1)">-</button><span id="q-ube">0</span><button onclick="qty('ube',1); showToast()">+</button></div></div>
+    </div>
+    <div class="menu-item">
+        <div class="img-box"><img src="https://tse4.mm.bing.net/th/id/OIP.C2-YLI2oJikU6SK6XDLRtQHaHa?w=400"></div>
+        <div class="item-header"><b>Red Velvet</b><span id="p-velvet">₱135</span></div>
+        <div class="selector-group"><button class="sel-btn active" onclick="setSize('velvet',135,'Slice',event)">Slice</button><button class="sel-btn" onclick="setSize('velvet',1200,'Whole',event)">Whole</button></div>
+        <div class="item-footer"><button class="main-btn" style="width:100px; padding:10px; margin:0;" onclick="qty('velvet',1); showToast()">ADD</button><div class="controls"><button onclick="qty('velvet',-1)">-</button><span id="q-velvet">0</span><button onclick="qty('velvet',1); showToast()">+</button></div></div>
+    </div>
+  </div>
+
+  <div class="payment-box">
+    <b>Select Payment Method</b>
+    <div class="payment-methods">
+      <div class="pay-card active" onclick="selectPay(this,'Cash')">💵 Cash</div>
+      <div class="pay-card" onclick="selectPay(this,'GCash')">📱 GCash</div>
+      <div class="pay-card" onclick="selectPay(this,'Maya')">📲 Maya</div>
+      <div class="pay-card" onclick="selectPay(this,'Card')">💳 Card</div>
+    </div>
+    <input id="cashInput" type="number" placeholder="Enter Amount Paid" oninput="computeChange()">
+    <p id="changeText" style="text-align:center; font-weight:bold; color:var(--secondary); font-size: 1.1em;">Change: ₱<span id="changeVal">0.00</span></p>
+  </div>
+
+  <button class="main-btn" onclick="updateReceipt()">✔️ CONFIRM ORDER</button>
+  <div class="receipt-box" id="receipt"></div>
+  <button id="btnPrint" class="main-btn" style="background:#333; color:#fff; display:none;" onclick="window.print()">🖨️ PRINT RECEIPT</button>
+
+</div>
+
+<script>
+let paymentMethod = "Cash";
+let total = 0;
+
+const items = {
+  spanish: { name: "Spanish Latte", price: 130 },
+  capp: { name: "Cappuccino", price: 120 },
+  macchiato: { name: "Caramel Macchiato", price: 140 },
+  americano: { name: "Americano", price: 100 },
+  tapa: { name: "Beef Tapa", price: 175 },
+  adobo: { name: "Chicken Adobo", price: 145 },
+  tocilog: { name: "Pork Tocilog", price: 155 },
+  croissant: { name: "Croissant", price: 95 },
+  ensaymada: { name: "Ensaymada", price: 65 },
+  cinnamon: { name: "Cinnamon Roll", price: 85 },
+  tart: { name: "Egg Tart", price: 60 },
+  choco: { name: "Choco Cake", price: 120, size: "Slice" },
+  ube: { name: "Ube Cake", price: 130, size: "Slice" },
+  velvet: { name: "Red Velvet", price: 135, size: "Slice" }
+};
+
+function startOrder() {
+    document.getElementById('landing-page').classList.add('hidden');
+}
+
+function showCat(id, btn) {
+  document.querySelectorAll('.category-section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function showToast() {
+  const x = document.getElementById("toast");
+  x.className = "show";
+  setTimeout(() => { x.className = x.className.replace("show", ""); }, 2000);
+}
+
+function setSize(id, price, size, e) {
+  items[id].price = price; items[id].size = size;
+  document.getElementById('p-' + id).innerText = "₱" + price;
+  e.target.parentElement.querySelectorAll('.sel-btn').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+}
+
+function qty(id, val) {
+  let el = document.getElementById('q-' + id);
+  let n = parseInt(el.innerText) + val;
+  if (n >= 0) el.innerText = n;
+}
+
+function selectPay(el, method) {
+  paymentMethod = method;
+  document.querySelectorAll('.pay-card').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('cashInput').style.display = (method === 'Cash') ? 'block' : 'none';
+  document.getElementById('changeText').style.display = (method === 'Cash') ? 'block' : 'none';
+}
+
+function updateReceipt() {
+  total = 0; let list = ""; let has = false;
+  for (let k in items) {
+    let qEl = document.getElementById('q-' + k);
+    if (!qEl) continue;
+    let q = parseInt(qEl.innerText);
+    if (q > 0) {
+      let sub = q * items[k].price; total += sub;
+      let sizeInfo = items[k].size ? `(${items[k].size})` : "";
+      list += `<div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                <span>${q}x ${items[k].name} ${sizeInfo}</span>
+                <span>₱${sub.toFixed(2)}</span>
+              </div>`;
+      has = true;
+    }
+  }
+  if (!has) return alert("Please add items to your cart first!");
+
+  const receipt = document.getElementById('receipt');
+  receipt.style.display = "block";
+  document.getElementById('btnPrint').style.display = "block";
+  
+  receipt.innerHTML = `
+    <center>
+        <b style="font-size:1.4em;">COFFEE HOUSE</b><br>
+        PILAR VILLAGE, LAS PIÑAS<br>
+        <small>${new Date().toLocaleString()}</small>
+    </center>
+    <hr style="border:1px dashed #000; margin:15px 0;">
+    ${list}
+    <hr style="border:1px dashed #000; margin:15px 0;">
+    <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:1.2em;">
+        <span>TOTAL:</span><span>₱${total.toFixed(2)}</span>
+    </div>
+    <div style="margin-top:10px;">Payment Method: ${paymentMethod}</div>
+    ${paymentMethod === 'Cash' ? `<div style="display:flex; justify-content:space-between;"><span>Amount Paid:</span><span>₱${(parseFloat(document.getElementById('cashInput').value)||0).toFixed(2)}</span></div>` : ''}
+    <center><br><b>THANK YOU!</b><br>Please come again.</center>
+  `;
+  computeChange();
+  receipt.scrollIntoView({behavior: "smooth"});
+}
+
+function computeChange() {
+  let val = parseFloat(document.getElementById('cashInput').value) || 0;
+  let change = val - total;
+  document.getElementById('changeVal').innerText = (change > 0) ? change.toFixed(2) : "0.00";
+}
+</script>
+
+</body>
+</html>
